@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Osher Capital · Definir senha</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--navy:#0b2c51;--navy2:#123f6c;--gold:#a89e86;--off:#f1f2f2;--mut:#5a6b7d;--line:#e6e9ec;--red:#d1495b;--green:#2bb98a}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Outfit,system-ui,-apple-system,sans-serif;background:radial-gradient(1200px 700px at 70% -10%,var(--navy2),#081d36);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;color:var(--navy);-webkit-font-smoothing:antialiased}
+  .card{background:#fff;border-radius:16px;max-width:420px;width:100%;padding:34px 30px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  .brand{display:flex;align-items:baseline;gap:8px;margin-bottom:18px}
+  .brand .o{font-weight:800;font-size:20px;color:var(--navy);letter-spacing:.02em}
+  .brand .c{font-weight:500;font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:var(--gold)}
+  h1{font-size:21px;font-weight:800;color:var(--navy);margin-bottom:6px}
+  p{font-size:14px;color:var(--mut);line-height:1.5;margin-bottom:16px}
+  label{display:block;font-size:12px;font-weight:600;color:var(--navy);margin:14px 0 5px}
+  input{width:100%;padding:12px 13px;border:1px solid var(--line);border-radius:10px;font-size:15px;font-family:inherit}
+  input:focus{outline:2px solid var(--gold)}
+  input[readonly]{background:var(--off);color:var(--mut)}
+  button{width:100%;margin-top:20px;padding:13px;border:0;border-radius:10px;background:var(--navy);color:#fff;font-weight:700;font-size:15px;font-family:inherit;cursor:pointer}
+  button:disabled{opacity:.6;cursor:default}
+  .msg{font-size:13px;margin-top:10px;min-height:16px}
+  .err{color:var(--red)}.ok{color:var(--green)}
+  a.btn{display:block;text-align:center;margin-top:18px;padding:13px;border-radius:10px;background:var(--navy);color:#fff;font-weight:700;text-decoration:none}
+  .hide{display:none}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="brand"><span class="o">OSHER</span><span class="c">Capital</span></div>
+
+  <div id="loading"><h1>Carregando…</h1><p>Validando o seu link de acesso.</p></div>
+
+  <div id="invalid" class="hide">
+    <h1>Link inválido ou expirado</h1>
+    <p>Este link já foi usado ou passou do prazo. Peça um novo link ao time da Osher.</p>
+  </div>
+
+  <form id="form" class="hide" autocomplete="off">
+    <h1>Defina sua senha</h1>
+    <p>Crie a senha de acesso ao CRM da Osher para <b id="who"></b>.</p>
+    <label>E-mail</label>
+    <input id="email" readonly>
+    <label>Nova senha (mínimo 8 caracteres)</label>
+    <input id="p1" type="password" minlength="8" autocomplete="new-password">
+    <label>Confirme a senha</label>
+    <input id="p2" type="password" minlength="8" autocomplete="new-password">
+    <div class="msg err" id="ferr"></div>
+    <button type="submit" id="go">Definir senha e ativar acesso</button>
+  </form>
+
+  <div id="done" class="hide">
+    <h1>Senha definida com sucesso</h1>
+    <p>Seu acesso está ativo. Abra o CRM e entre com <b id="who2"></b> e a senha que você acabou de criar.</p>
+    <a class="btn" href="https://tecnologia-osher.github.io/comercial/crm.html">Abrir o CRM</a>
+  </div>
+</div>
+
+<script>
+(function(){
+  var API='https://pidzzwlpsffjznbzukhj.supabase.co/functions/v1/definir-senha';
+  var ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpZHp6d2xwc2ZmanpuYnp1a2hqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIzMDYwNzgsImV4cCI6MjA5Nzg4MjA3OH0.3GSpcJ0JDqsJhTLpZGlKyA0ltzstwSnxS7l_OfpHs3U';
+  var token=new URLSearchParams(location.search).get('token')||'';
+  var el=function(id){return document.getElementById(id);};
+  function show(id){['loading','invalid','form','done'].forEach(function(x){el(x).classList.toggle('hide',x!==id);});}
+
+  function validate(){
+    return fetch(API+'?token='+encodeURIComponent(token),{headers:{apikey:ANON,authorization:'Bearer '+ANON}})
+      .then(function(r){return r.text();}).then(function(t){var j={};try{j=JSON.parse(t);}catch(e){} return j;});
+  }
+
+  if(!token){ show('invalid'); return; }
+
+  validate().then(function(j){
+    if(!j||!j.ok){ show('invalid'); return; }
+    el('email').value=j.email; el('who').textContent=j.email; el('who2').textContent=j.email;
+    show('form'); el('p1').focus();
+  }).catch(function(){ show('invalid'); });
+
+  el('form').addEventListener('submit',function(ev){
+    ev.preventDefault();
+    var p1=el('p1').value, p2=el('p2').value, err=el('ferr');
+    err.textContent='';
+    if(p1.length<8){ err.textContent='Use pelo menos 8 caracteres.'; return; }
+    if(p1!==p2){ err.textContent='As senhas não conferem.'; return; }
+    var btn=el('go'); btn.disabled=true; btn.textContent='Salvando…';
+    fetch(API,{method:'POST',headers:{'content-type':'application/json',apikey:ANON,authorization:'Bearer '+ANON},body:JSON.stringify({token:token,password:p1})})
+      .then(function(r){return r.text();}).then(function(t){var j={};try{j=JSON.parse(t);}catch(e){}
+        if(j&&j.ok){ show('done'); }
+        else { btn.disabled=false; btn.textContent='Definir senha e ativar acesso'; err.textContent=(j&&j.msg)||'Não deu para salvar. Tente de novo.'; }
+      }).catch(function(){ btn.disabled=false; btn.textContent='Definir senha e ativar acesso'; err.textContent='Falha de conexão. Tente de novo.'; });
+  });
+})();
+</script>
+</body>
+</html>
