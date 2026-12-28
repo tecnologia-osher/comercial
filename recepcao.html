@@ -33,7 +33,12 @@ h1 b{font-weight:600;color:#7D6436}
 .bar .dia{font-size:18px;font-weight:500;margin:0 8px}
 .bar input[type=date]{border:1px solid rgba(11,44,81,.3);border-radius:4px;padding:5px 8px;background:#fff;font-size:13px}
 .bar .sp{margin-left:auto}
-.leg{display:flex;gap:16px;font-size:13px;color:rgba(11,44,81,.7)}
+.leg{display:flex;gap:6px;font-size:13px}
+.leg button{font:inherit;color:rgba(11,44,81,.75);background:none;border:1.5px solid transparent;border-radius:4px;padding:5px 10px;cursor:pointer}
+.leg button:hover{border-color:rgba(11,44,81,.3)}
+.leg button.on{border-color:#0B2C51;color:#0B2C51;font-weight:500}
+.leg.f button:not(.on){opacity:.5}
+.ev.off{opacity:.18}
 .leg i{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:6px;border:1.5px solid #0B2C51}
 .leg .c i{background:#0B2C51}.leg .p i{border-color:#7D6436;background:#7D6436}
 /* grade */
@@ -117,7 +122,7 @@ h1 b{font-weight:600;color:#7D6436}
       <span class="dia" id="diaLbl"></span>
       <input type="date" id="diaPick" onchange="vaiPara(this.value)" aria-label="Escolher o dia">
       <span class="sp"></span>
-      <div class="leg"><span class="c"><i></i>Cliente</span><span class="p"><i></i>Parceiro</span><span><i></i>Interna</span></div>
+      <div class="leg" id="leg" title="Clique para destacar um tipo de reunião"><button type="button" class="c" data-t="cliente" onclick="filtra('cliente')"><i></i>Cliente</button><button type="button" class="p" data-t="parceiro" onclick="filtra('parceiro')"><i></i>Parceiro</button><button type="button" data-t="interna" onclick="filtra('interna')"><i></i>Interna</button></div>
       <button class="btn pri" id="btNova" onclick="abrirForm(1,null)">Nova reserva</button>
     </div>
     <div class="grid" id="grid"></div>
@@ -136,7 +141,8 @@ var SALAS=['Sala 1','Sala 2'];
 var TIPOS=[['cliente','Cliente'],['parceiro','Parceiro'],['interna','Interna']];
 var PAPEIS_OK={recepcao:1,admin:1,diretor:1};
 var DOW=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'],MES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
-var SESS=null,EU=null,RESP=[],EV=[],DIA=null,selKey=null,form=null,ocupado=false,_timer=null;
+var SESS=null,EU=null,RESP=[],EV=[],DIA=null,selKey=null,form=null,ocupado=false,_timer=null,FILTRO=null;
+function filtra(t){FILTRO=(FILTRO===t)?null:t;var l=$('leg');if(l){l.className='leg'+(FILTRO?' f':'');var b=l.getElementsByTagName('button');for(var i=0;i<b.length;i++){var on=b[i].getAttribute('data-t')===FILTRO;b[i].className=b[i].className.replace(/\s*on\b/,'')+(on?' on':'');b[i].setAttribute('aria-pressed',on?'true':'false');}}grade();}
 
 function $(i){return document.getElementById(i);}
 function hm(m){return ('0'+Math.floor(m/60)).slice(-2)+':'+('0'+(m%60)).slice(-2);}
@@ -220,12 +226,12 @@ function grade(){
     for(m=H0;m<H1;m+=30)h+='<div class="row'+(m%60?'':' h')+'"'+(ro?'':' onclick="abrirForm('+s+','+m+')"')+'></div>';
     EV.forEach(function(e,i){if(e.sala!==s)return;
       var top=46+(e.ini-H0)/30*ROW+2,alt=(e.fim-e.ini)/30*ROW-4;
-      h+='<div class="ev '+e.tipo+(selKey===e.key?' sel':'')+'" style="top:'+top+'px;height:'+alt+'px" onclick="event.stopPropagation();ver('+i+')"><b>'+esc(bonito(e.resp))+'</b>'+(alt>40?'<span>'+hm(e.ini)+' às '+hm(e.fim)+(e.vis?' · '+esc(e.vis):(e.titulo?' · '+esc(e.titulo):''))+'</span>':'')+'</div>';});
+      h+='<div class="ev '+e.tipo+(FILTRO&&e.tipo!==FILTRO?' off':'')+(selKey===e.key?' sel':'')+'" style="top:'+top+'px;height:'+alt+'px" onclick="event.stopPropagation();ver('+i+')"><b>'+esc(bonito(e.resp))+'</b>'+(alt>40?'<span>'+hm(e.ini)+' às '+hm(e.fim)+(e.vis?' · '+esc(e.vis):(e.titulo?' · '+esc(e.titulo):''))+'</span>':'')+'</div>';});
     if(ehHoje()&&agora>=H0&&agora<=H1)h+='<div class="agora" style="top:'+(46+(agora-H0)/30*ROW)+'px"></div>';
     h+='</div>';
   }
   g.innerHTML=h;
-  var c=[];EV.forEach(function(e,i){if(e.vis)c.push([e,i]);});c.sort(function(a,b){return a[0].ini-b[0].ini;});
+  var c=[];EV.forEach(function(e,i){if(e.vis&&(!FILTRO||e.tipo===FILTRO))c.push([e,i]);});c.sort(function(a,b){return a[0].ini-b[0].ini;});
   $('cheg').innerHTML=c.map(function(x){var e=x[0];return '<div class="cheg" onclick="ver('+x[1]+')"><div class="h">'+hm(e.ini)+'</div><div><b>'+esc(e.vis)+'</b><span>com '+esc(bonito(e.resp))+' · '+SALAS[e.sala-1]+' · '+tipoNome(e.tipo)+'</span></div></div>';}).join('')||'<span class="mut">Nenhum visitante previsto.</span>';
 }
 
