@@ -253,18 +253,20 @@ function desenhaForm(){
   if(f.resp&&!tem)r+='<option value="'+esc(f.resp)+'" selected>'+esc(bonito(f.resp))+'</option>';
   $('painel').innerHTML='<h2>'+(f.key?'Remarcar reserva':'Nova reserva')+'</h2><div class="msg" id="msg"></div>'+
    '<label class="f">Quem vai usar a sala<select id="fResp">'+r+'</select></label>'+
-   '<div class="f">Sala<div class="seg">'+SALAS.map(function(n,i){return '<button type="button" class="'+(f.sala===i+1?'on':'')+'" onclick="guarda();form.sala='+(i+1)+';desenhaForm()">'+n+'</button>';}).join('')+'</div></div>'+
+   '<div class="f">Sala<div class="seg">'+SALAS.map(function(n,i){return '<button type="button" class="'+(f.sala===i+1?'on':'')+'" onclick="setF(\'sala\','+(i+1)+')">'+n+'</button>';}).join('')+'</div></div>'+
    '<div class="two"><label class="f">Início<select id="fIni">'+horas(f.ini,H0)+'</select></label><label class="f">Fim<select id="fFim">'+horas(f.fim,H0+30)+'</select></label></div>'+
-   '<div class="f">Tipo<div class="seg">'+TIPOS.map(function(t){return '<button type="button" class="'+(f.tipo===t[0]?'on':'')+'" onclick="guarda();form.tipo=\''+t[0]+'\';desenhaForm()">'+t[1]+'</button>';}).join('')+'</div></div>'+
+   '<div class="f">Tipo<div class="seg">'+TIPOS.map(function(t){return '<button type="button" class="'+(f.tipo===t[0]?'on':'')+'" onclick="setF(\'tipo\',\''+t[0]+'\')">'+t[1]+'</button>';}).join('')+'</div></div>'+
    '<label class="f">Visitante (quem a recepção vai receber)<input id="fVis" maxlength="120" value="'+esc(f.vis)+'" placeholder="Nome de quem vem"></label>'+
    '<label class="f">Assunto (opcional)<input id="fTit" maxlength="60" value="'+esc(f.titulo)+'" placeholder="Ex.: reunião de proposta"></label>'+
    '<label class="f">Observações<textarea id="fObs" maxlength="500" placeholder="Café, número de pessoas, equipamento">'+esc(f.obs)+'</textarea></label>'+
    '<div class="acts"><button class="btn pri" id="fSalvar" onclick="salvar()">'+(f.key?'Salvar alteração':'Reservar')+'</button><button class="btn" onclick="painelVazio()">Fechar</button></div>';
 }
+/* NUNCA usar a palavra form dentro de onclick de <button>: la ela vira a propriedade form do botao (null) */
+function setF(k,v){guarda();if(!form)return;form[k]=v;desenhaForm();}
 function guarda(){if(!form||!$('fResp'))return;form.resp=$('fResp').value;form.ini=+$('fIni').value;form.fim=+$('fFim').value;form.vis=$('fVis').value;form.obs=$('fObs').value;form.titulo=$('fTit').value;}
 function aviso(html){var m=$('msg');if(!m)return;m.innerHTML=html;m.style.display='block';var b=$('fSalvar');if(b)b.disabled=false;}
 function avisoChoque(f,c){var o=f.sala===1?2:1,livre=!choque(o,f.ini,f.fim,f.key);
-  aviso('<b>'+SALAS[f.sala-1]+' ocupada</b> das '+hm(c.ini)+' às '+hm(c.fim)+' por '+esc(bonito(c.resp))+'. '+(livre?SALAS[o-1]+' está livre nesse horário.<div class="acts" style="margin-top:8px"><button class="btn sm pri" onclick="guarda();form.sala='+o+';desenhaForm();salvar()">Reservar na '+SALAS[o-1]+'</button></div>':'A outra sala também está ocupada. Escolha outro horário.'));}
+  aviso('<b>'+SALAS[f.sala-1]+' ocupada</b> das '+hm(c.ini)+' às '+hm(c.fim)+' por '+esc(bonito(c.resp))+'. '+(livre?SALAS[o-1]+' está livre nesse horário.<div class="acts" style="margin-top:8px"><button class="btn sm pri" onclick="setF(\'sala\','+o+');salvar()">Reservar na '+SALAS[o-1]+'</button></div>':'A outra sala também está ocupada. Escolha outro horário.'));}
 async function salvar(){
   guarda();var f=form;if(!f)return;
   if(!f.resp)return aviso('Escolha <b>quem vai usar a sala</b>.');
